@@ -18,16 +18,13 @@ void Regex::compile(const std::string& pattern) {
     Parser parser(pattern);
     auto ast = parser.parse(_hasCaptureGroups);
     
-    // Всегда строим ДКА и минимизируем
     _dfa = DFA(ast);
     _dfa.minimize();
     
-    // Если есть группы захвата, дополнительно строим НКА
     if (_hasCaptureGroups) {
         // Перепарсим, т.к. assignPositions мутирует дерево
-        bool dummy = false;
         Parser parser2(pattern);
-        auto ast2 = parser2.parse(dummy);
+        auto ast2 = parser2.parse(_hasCaptureGroups);
         _nfa = std::make_shared<NFA>(ast2);
     }
     
@@ -66,7 +63,7 @@ bool Regex::search(const std::string& text) const {
     return false;
 }
 
-// ==================== Pike VM ====================
+
 
 struct PikeThread {
     int stateId;
@@ -77,7 +74,7 @@ bool Regex::search(const std::string& text, Match& match) const {
     if (!_compiled) { match.isMatch = false; return false; }
     
     // Если нет групп захвата, используем быстрый ДКА для поиска,
-    // а потом просто определяем startPos и length
+
     if (!_hasCaptureGroups) {
         int startState = _dfa.getStartState();
         if (startState == -1) { match.isMatch = false; return false; }

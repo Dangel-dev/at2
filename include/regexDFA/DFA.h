@@ -47,7 +47,7 @@ private:
     // Принимающие состояния
     std::vector<bool> _accepting;
     
-    // Массив множеств позиций (для дебага и понимания структуры D-states)
+    // Массив множеств позиций (not used)
     std::vector<std::set<int>> _states;
 };
 

@@ -51,6 +51,61 @@ void runFuzzTest(const std::string& pattern, const std::string& alphabet, int nu
     }
 }
 
+
+void runInvertFuzzTest(const std::string& pattern, const std::string& alphabet, int numTests, int maxLength) {
+    bool hasCapture = false;
+    Parser p(pattern);
+    auto ast = p.parse(hasCapture);
+
+    // Исходный ДКА
+    DFA dfa(ast);
+
+    // Инвертируем его
+    dfa.invert();
+    dfa.minimize(); // Минимизируем для чистоты эксперимента
+
+    std::regex std_regex(pattern);
+
+    std::mt19937 rng(42);
+    std::uniform_int_distribution<int> lenDist(0, maxLength);
+    std::uniform_int_distribution<int> charDist(0, alphabet.size() - 1);
+
+    for (int i = 0; i < numTests; ++i) {
+        int len = lenDist(rng);
+        std::string s;
+        for (int j = 0; j < len; ++j) {
+            s += alphabet[charDist(rng)];
+        }
+
+        // Логика теста:
+        // Если dfa (инвертированный) принимает строку s,
+        // то исходный regex должен принимать строку reverse(s).
+
+        std::string rev_s = s;
+        std::reverse(rev_s.begin(), rev_s.end());
+
+        bool expected = std::regex_match(rev_s, std_regex);
+        auto checkM = [&](const DFA& d, const std::string& str) -> bool {
+            int state = d.getStartState();
+            for (char c : str) {
+                state = d.nextState(state, c);
+                if (state == -1) return false;
+            }
+            return d.isAccepting(state);
+        };
+        bool actual = checkM(dfa, s);
+
+
+        EXPECT_EQ(actual, expected)
+            << "Invert Fuzz Failed!" << std::endl
+            << "Pattern: " << pattern << std::endl
+            << "String s: '" << s << "'" << std::endl
+            << "Reversed s: '" << rev_s << "'" << std::endl
+            << "Expected (regex_match(rev_s)): " << (expected ? "true" : "false")
+            << " Actual: " << (actual ? "true" : "false");
+    }
+}
+
 TEST(FuzzTest, BasicOrConcat) {
     runFuzzTest("a(b|c)d", "abcd", 1000, 10);
 }
@@ -93,9 +148,7 @@ TEST(FuzzTest, OverlappingAlternations) {
 }
 
 TEST(FuzzTest, ExponentialDFA_Warning) {
-    // Выражения вида (a|b)*a(a|b){N} вызывают экспоненциальный взрыв состояний
-    // при детерминизации, но минимизация должна сжать их обратно.
-    // Наш аналог (a|b)* это ((a|b)+)?
+
     runFuzzTest("((a|b)+)?a(a|b){2}", "ab", 5000, 10);
 }
 
@@ -106,3 +159,14 @@ TEST(FuzzTest, InterleavedDots) {
 TEST(FuzzTest, ComplexRepetitions) {
     runFuzzTest("(a|b){2,3}c{1,2}", "abc", 3000, 8);
 }
+
+TEST(FuzzTest, InvertFuzzing1) {
+    runInvertFuzzTest("(a|b)c(d|e)+", "abcdef", 1000, 8);
+}
+TEST(FuzzTest, InvertFuzzing2) {
+    runInvertFuzzTest("((a|b)+)?c", "abcd", 1000, 8);
+}
+TEST(FuzzTest, InvertFuzzing3) {
+    runInvertFuzzTest("a+b+(c?)", "abcd", 1000, 8);
+}
+

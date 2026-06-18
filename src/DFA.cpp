@@ -270,55 +270,69 @@ void DFA::minimize() {
 }
 
 void DFA::invert() {
+    if (_transitions.empty()) return;
+
     int N = _transitions.size();
-    if (N == 0 || _startState == -1) {
-        // Пустой язык -> язык всех возможных строк
-        _transitions.clear();
-        _accepting.clear();
-        _states.clear();
-        
-        _startState = 0;
-        _transitions.emplace_back();
-        _accepting.push_back(true);
-        for (int c = 32; c <= 126; ++c) {
-            _transitions[0][static_cast<char>(c)] = 0;
+    std::vector<std::map<char, std::vector<int>>> rev_adj(N);
+    for (int id = 0; id < N; ++id) {
+        for (auto const& [ch, next] : _transitions[id]) {
+            if (next != -1) rev_adj[next][ch].push_back(id);
         }
-        return;
     }
-    
-    // Делаем автомат полностью определенным
-    bool needsSink = false;
+
+    // Алгоритм построения подмножеств
+    using StateSet = std::set<int>;
+    std::map<StateSet, int> dfa_mapping;
+
+    std::vector<std::map<char, int>> new_transitions;
+    std::vector<bool> new_accepting;
+
+    StateSet start_set;
     for (int i = 0; i < N; ++i) {
-        for (int c = 32; c <= 126; ++c) {
-            if (nextState(i, static_cast<char>(c)) == -1) {
-                needsSink = true;
-                break;
-            }
-        }
+        if (_accepting[i]) start_set.insert(i);
     }
-    
-    if (needsSink) {
-        int sink = N;
-        _transitions.emplace_back();
-        _accepting.push_back(false); // после инверсии станет true
-        for (int c = 32; c <= 126; ++c) {
-            _transitions[sink][static_cast<char>(c)] = sink;
+
+    dfa_mapping[start_set] = 0;
+    new_transitions.emplace_back();
+    new_accepting.push_back(start_set.count(_startState));
+
+    // Используем индекс для обхода (как очередь)
+    int head = 0;
+    std::vector<StateSet> queue = {start_set};
+
+    while (head < queue.size()) {
+        StateSet current = queue[head];
+
+        std::set<char> alphabet;
+        for (int s : current) {
+            for (auto const& [ch, _] : rev_adj[s]) alphabet.insert(ch);
         }
-        for (int i = 0; i < N; ++i) {
-            for (int c = 32; c <= 126; ++c) {
-                char ch = static_cast<char>(c);
-                if (nextState(i, ch) == -1) {
-                    _transitions[i][ch] = sink;
+
+        for (char ch : alphabet) {
+            StateSet next_set;
+            for (int s : current) {
+                if (rev_adj[s].count(ch)) {
+                    for (int prev : rev_adj[s].at(ch)) next_set.insert(prev);
                 }
             }
+
+            if (!next_set.empty()) {
+                if (dfa_mapping.find(next_set) == dfa_mapping.end()) {
+                    dfa_mapping[next_set] = new_transitions.size();
+                    new_transitions.emplace_back();
+                    new_accepting.push_back(next_set.count(_startState));
+                    queue.push_back(next_set);
+                }
+                new_transitions[head][ch] = dfa_mapping[next_set];
+            }
         }
-        N++;
+        head++;
     }
-    
-    // Инвертируем принимающие состояния
-    for (int i = 0; i < N; ++i) {
-        _accepting[i] = !_accepting[i];
-    }
+
+    _transitions = std::move(new_transitions);
+    _accepting = std::move(new_accepting);
+    _startState = 0;
+    _states.clear();
 }
 
 DFA DFA::intersectWith(const DFA& other) const {
@@ -380,9 +394,7 @@ std::string DFA::dumpDot() const {
             dot += "node" + std::to_string(i) + " [shape=circle];\n";
         }
     }
-    
-    // Не рисуем состояние ошибки явно, чтобы не загромождать граф
-    
+
     for (size_t i = 0; i < _transitions.size(); ++i) {
         std::map<int, std::string> edges;
         for (auto& kv : _transitions[i]) {

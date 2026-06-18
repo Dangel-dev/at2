@@ -112,10 +112,10 @@ TEST(SearchTest, CaptureMultipleGroups) {
 
 TEST(SearchTest, RegexInvert) {
     Regex inv = Regex::invert("abc");
-    EXPECT_TRUE(inv.fullMatch("ab"));
-    EXPECT_TRUE(inv.fullMatch("abcd"));
-    EXPECT_TRUE(inv.fullMatch("xyz"));
-    EXPECT_TRUE(inv.fullMatch(""));
+    EXPECT_TRUE(inv.fullMatch("cba"));
+    EXPECT_FALSE(inv.fullMatch("cdba"));
+    EXPECT_FALSE(inv.fullMatch("cda"));
+    EXPECT_FALSE(inv.fullMatch(""));
     EXPECT_FALSE(inv.fullMatch("abc"));
 }
 

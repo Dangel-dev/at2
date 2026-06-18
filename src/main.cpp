@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <iostream>
 #include <string>
 #include <sstream>
@@ -9,34 +10,14 @@
 
 using namespace regexDFA;
 
-// ---- Helpers ---------------------------------------------------------------
-
-static void printSeparator(char c = '-', int width = 60) {
-    std::cout << std::string(width, c) << "\n";
-}
-
-static void printHeader(const std::string& title) {
-    printSeparator('=');
-    std::cout << "  " << title << "\n";
-    printSeparator('=');
-}
-
-static void printBool(const std::string& label, bool value) {
-    std::cout << "  " << label << ": "
-              << (value ? "\033[32mYES\033[0m" : "\033[31mNO\033[0m") << "\n";
-}
-
-// ---- Commands --------------------------------------------------------------
-
 // match <pattern> <text>
 static void cmdMatch(const std::string& pattern, const std::string& text) {
-    printHeader("fullMatch");
     try {
         Regex re(pattern);
         bool ok = re.fullMatch(text);
-        std::cout << "  Pattern : " << pattern << "\n";
-        std::cout << "  Text    : " << text << "\n";
-        printBool("fullMatch", ok);
+        std::cout << "\tPattern : " << pattern << "\n";
+        std::cout << "\tText\t: " << text << "\n";
+        std::cout << "\tRes\t: " << ok << "\n";
     } catch (const std::exception& e) {
         std::cerr << "  Error: " << e.what() << "\n";
     }
@@ -44,14 +25,13 @@ static void cmdMatch(const std::string& pattern, const std::string& text) {
 
 // search <pattern> <text>
 static void cmdSearch(const std::string& pattern, const std::string& text) {
-    printHeader("search (substring)");
     try {
         Regex re(pattern);
         Match m;
         bool ok = re.search(text, m);
-        std::cout << "  Pattern : " << pattern << "\n";
-        std::cout << "  Text    : " << text << "\n";
-        printBool("found", ok);
+        std::cout << "\tPattern : " << pattern << "\n";
+        std::cout << "\tText\t: " << text << "\n";
+        std::cout << "\tRes\t: " << ok << "\n";
         if (ok) {
             std::cout << "  startPos: " << m.startPos << "\n";
             std::cout << "  length  : " << m.length << "\n";
@@ -73,152 +53,104 @@ static void cmdSearch(const std::string& pattern, const std::string& text) {
 }
 
 // vis <pattern> [basename]
-// Generates DFA .dot + .png and NFA .dot + .png
+// Generates DFA and NFA .dot + .png
 static void cmdVis(const std::string& pattern, const std::string& basename) {
-    printHeader("visualize");
     try {
         bool hasCapture = false;
         Parser p(pattern);
-        auto ast = p.parse(hasCapture);
-        std::cout << "  Pattern  : " << pattern << "\n";
+        std::cout << "\tPattern : " << pattern << "\n";
 
-        // ---- AST ----
+        // AST
+        auto ast = p.parse(hasCapture);
         std::string astFile = basename + "_ast.dot";
         Graphviz::exportAST(astFile, ast);
-        std::cout << "  AST      : " << astFile << ".png\n";
+        std::cout << "\tAST\t\t: " << astFile << ".png\n";
 
-        // ---- Raw DFA ----
+        // Raw DFA
         DFA rawDfa(ast);
         std::string rawDfaFile = basename + "_dfa_raw.dot";
         Graphviz::exportToFile(rawDfaFile, rawDfa.dumpDot());
-        std::cout << "  DFA raw  : " << rawDfaFile << ".png\n";
+        std::cout << "\tDFA raw\t: " << rawDfaFile << ".png\n";
 
-        // ---- Minimized DFA ----
+        // Min DFA
         DFA minDfa(ast);
         minDfa.minimize();
         std::string minDfaFile = basename + "_dfa_min.dot";
         Graphviz::exportToFile(minDfaFile, minDfa.dumpDot());
-        std::cout << "  DFA min  : " << minDfaFile << ".png\n";
+        std::cout << " \tDFA min\t: " << minDfaFile << ".png\n";
 
-        // ---- NFA (если есть группы захвата) ----
+        // NFA
         if (hasCapture) {
-            bool dummy = false;
-            Parser p2(pattern);
-            auto ast2 = p2.parse(dummy);
-            NFA nfa(ast2);
+            NFA nfa(ast);
             std::string nfaFile = basename + "_nfa.dot";
             Graphviz::exportToFile(nfaFile, nfa.dumpDot());
-            std::cout << "  NFA      : " << nfaFile << ".png\n";
+            std::cout << "\tNFA\t\t: " << nfaFile << ".png\n";
         }
     } catch (const std::exception& e) {
-        std::cerr << "  Error: " << e.what() << "\n";
+        std::cerr << "\tError: " << e.what() << "\n";
     }
 }
 
 // invert <pattern>  — показываем, что инвертированный автомат принимает
 static void cmdInvert(const std::string& pattern, const std::string& testText) {
-    printHeader("invert");
     try {
-        Regex inv = Regex::invert(pattern);
-        std::cout << "  Pattern (original): " << pattern << "\n";
-        std::cout << "  Test text         : " << testText << "\n";
-        printBool("original.fullMatch", Regex(pattern).fullMatch(testText));
-        printBool("inverted.fullMatch", inv.fullMatch(testText));
+        std::string invText = testText;
+        std::reverse(invText.begin(), invText.end());
 
-        // Визуализируем инвертированный ДКА
-        std::string fname = "inverted_" + pattern.substr(0, 8) + ".dot";
-        Graphviz::exportToFile(fname, inv.getDFA().dumpDot());
-        std::cout << "  Inverted DFA: " << fname << ".png\n";
+        Regex orig = Regex(pattern);
+        Regex inv = Regex::invert(orig);
+
+        std::cout << "\tPattern (original): " << pattern << "\n";
+
+        std::cout << "\tTest text         : " << testText << "\n";
+        std::cout << "\tMatch             : " << orig.fullMatch(testText) << "\n";
+
+        std::cout << "\tInv text          : " << invText << "\n";
+        std::cout << "\tInv Match         : " << inv.fullMatch(invText) << "\n";
+
+        Graphviz::exportToFile("orig.dot", orig.getDFA().dumpDot());
+        Graphviz::exportToFile("inv.dot", inv.getDFA().dumpDot());
     } catch (const std::exception& e) {
-        std::cerr << "  Error: " << e.what() << "\n";
+        std::cerr << "\tError: " << e.what() << "\n";
     }
 }
 
 // intersect <pattern1> <pattern2> <testText>
 static void cmdIntersect(const std::string& p1, const std::string& p2, const std::string& testText) {
-    printHeader("intersect");
     try {
+        Regex or1 (p1);
+        Regex or2 (p2);
         Regex inter = Regex::intersect(p1, p2);
-        std::cout << "  Pattern 1: " << p1 << "\n";
-        std::cout << "  Pattern 2: " << p2 << "\n";
-        std::cout << "  Test text: " << testText << "\n";
-        printBool("p1.fullMatch", Regex(p1).fullMatch(testText));
-        printBool("p2.fullMatch", Regex(p2).fullMatch(testText));
-        printBool("intersect.fullMatch", inter.fullMatch(testText));
+        std::cout << "\tPattern 1: " << p1 << "\n";
+        std::cout << "\tPattern 2: " << p2 << "\n";
+        std::cout << "\tTest text: " << testText << "\n";
+        std::cout << "\tMatch 1  : " << or1.fullMatch(testText) << "\n";
+        std::cout << "\tMatch 2  : " << or2.fullMatch(testText) << "\n";
+        std::cout << "\tInter 2  : " << inter.fullMatch(testText) << "\n";
 
-        std::string fname = "intersect.dot";
-        Graphviz::exportToFile(fname, inter.getDFA().dumpDot());
-        std::cout << "  Intersect DFA: " << fname << ".png\n";
+        std::string interName = "int_a" + p1.substr(0, 4) + "_" + p2.substr(0, 4) + ".dot";
+        Graphviz::exportToFile(interName, inter.getDFA().dumpDot());
+        std::cout << "\tIntersect DFA: " << interName << ".png\n";
     } catch (const std::exception& e) {
         std::cerr << "  Error: " << e.what() << "\n";
     }
 }
 
-// ---- Help ------------------------------------------------------------------
-
 static void printHelp() {
-    printSeparator('=');
-    std::cout << "  regexDFA interactive shell\n";
-    printSeparator('=');
-    std::cout << R"(
-  Commands:
+    std::cout << R"(  Commands:
     match <pattern> <text>
-        Full-match text against pattern (DFA).
-
     search <pattern> <text>
-        Find first occurrence; extract capture groups if any.
-
     vis <pattern> [basename]
-        Generate AST / DFA / NFA images (requires Graphviz on PATH).
-        Default basename = "out".
-
     invert <pattern> <testText>
-        Invert the DFA language; compare original vs inverted on testText.
-
     intersect <p1> <p2> <testText>
-        Intersect two DFA languages; test all three against testText.
-
     help
-        Show this message.
-
-    quit / exit
-        Exit the shell.
-
-  Escaping:
-    Use & to escape special chars:  &( &) &| &+ &? &{ &} &&
-    Dot (.) matches any character.
-    Named capture groups: (<name>pattern)
-
-  Example session:
-    > vis a+b out
-    > match a+b aab
-    > search (<word>a+)b xxxaaabyyy
-    > invert ab abc
-    > intersect a+ (a|b)+ ab
-)" << "\n";
+    quit / exit)" << std::endl;
 }
 
-// ---- REPL ------------------------------------------------------------------
 
 int main(int argc, char** argv) {
-
-
-
-
-    std::cout << "\033[1;36m";
-    std::cout << R"(
- ____                      ____  _____    _
-|  _ \ ___  __ _  _____  _|  _ \|  ___|  / \
-| |_) / _ \/ _` |/ _ \ \/ / | | | |_    / _ \
-|  _ <  __/ (_| |  __/>  <| |_| |  _|  / ___ \
-|_| \_\___|\__, |\___/_/\_\____/|_|    /_/   \_\
-           |___/
-    Interactive regex DFA shell
-)";
-    std::cout << "\033[0m";
     std::cout << "Type 'help' for commands.\n\n";
 
-    // If args provided, run single command then exit
     if (argc > 1) {
         std::string cmd(argv[1]);
         if (cmd == "match" && argc >= 4) {
@@ -237,10 +169,8 @@ int main(int argc, char** argv) {
         return 0;
     }
 
-    // Interactive REPL
     std::string line;
     while (true) {
-        std::cout << "\033[1;33mregex>\033[0m ";
         if (!std::getline(std::cin, line)) break;
 
         // Tokenize
@@ -258,19 +188,19 @@ int main(int argc, char** argv) {
         } else if (cmd == "help") {
             printHelp();
         } else if (cmd == "match") {
-            if (tokens.size() < 3) { std::cerr << "Usage: match <pattern> <text>\n"; continue; }
+            if (tokens.size() < 3) continue;
             cmdMatch(tokens[1], tokens[2]);
         } else if (cmd == "search") {
-            if (tokens.size() < 3) { std::cerr << "Usage: search <pattern> <text>\n"; continue; }
+            if (tokens.size() < 3) continue;
             cmdSearch(tokens[1], tokens[2]);
         } else if (cmd == "vis") {
-            if (tokens.size() < 2) { std::cerr << "Usage: vis <pattern> [basename]\n"; continue; }
+            if (tokens.size() < 2) continue;
             cmdVis(tokens[1], tokens.size() >= 3 ? tokens[2] : "out");
         } else if (cmd == "invert") {
-            if (tokens.size() < 3) { std::cerr << "Usage: invert <pattern> <testText>\n"; continue; }
+            if (tokens.size() < 3) continue;
             cmdInvert(tokens[1], tokens[2]);
         } else if (cmd == "intersect") {
-            if (tokens.size() < 4) { std::cerr << "Usage: intersect <p1> <p2> <testText>\n"; continue; }
+            if (tokens.size() < 4) continue;
             cmdIntersect(tokens[1], tokens[2], tokens[3]);
         } else {
             std::cerr << "Unknown command: '" << cmd << "'. Type 'help'.\n";

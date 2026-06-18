@@ -16,28 +16,29 @@ bool checkMatch(const DFA& dfa, const std::string& text) {
 }
 
 TEST(OperationsTest, Invert) {
+    Parser p("ab(c|d)");
     bool hasCapture = false;
-    Parser p("ab");
-    auto ast = p.parse(hasCapture);
-    
-    DFA dfa(ast);
-    dfa.minimize();
-    
-    EXPECT_TRUE(checkMatch(dfa, "ab"));
-    EXPECT_FALSE(checkMatch(dfa, "a"));
-    EXPECT_FALSE(checkMatch(dfa, "abc"));
-    EXPECT_FALSE(checkMatch(dfa, ""));
-    
-    // Инвертируем
-    dfa.invert();
-    dfa.minimize(); // Можно минимизировать инвертированный автомат
-    
-    // Теперь всё должно быть наоборот
-    EXPECT_FALSE(checkMatch(dfa, "ab"));
-    EXPECT_TRUE(checkMatch(dfa, "a"));
+    DFA dfa(p.parse(hasCapture));
+
+    // 1. Проверяем исходное состояние
     EXPECT_TRUE(checkMatch(dfa, "abc"));
-    EXPECT_TRUE(checkMatch(dfa, ""));
-    EXPECT_TRUE(checkMatch(dfa, "b"));
+    EXPECT_TRUE(checkMatch(dfa, "abd"));
+
+    // 2. Инвертируем: L^R = {"cba", "dba"}
+    dfa.invert();
+    dfa.minimize();
+
+    EXPECT_TRUE(checkMatch(dfa, "cba"));
+    EXPECT_TRUE(checkMatch(dfa, "dba"));
+    EXPECT_FALSE(checkMatch(dfa, "abc"));
+
+    // 3. Инвертируем еще раз: (L^R)^R = L
+    dfa.invert();
+    dfa.minimize();
+
+    EXPECT_TRUE(checkMatch(dfa, "abc"));
+    EXPECT_TRUE(checkMatch(dfa, "abd"));
+    EXPECT_FALSE(checkMatch(dfa, "cba"));
 }
 
 TEST(OperationsTest, Intersect) {
@@ -89,32 +90,6 @@ TEST(OperationsTest, IntersectDisjoint) {
     EXPECT_FALSE(checkMatch(intersection, "ab"));
 }
 
-TEST(OperationsTest, SetDifference) {
-    bool hasCapture = false;
-    // Язык A: любые строки, начинающиеся на 'a'
-    Parser p1("a.{0,}");
-    auto ast1 = p1.parse(hasCapture);
-    DFA dfaA(ast1);
-    
-    // Язык B: любые строки, заканчивающиеся на 'b'
-    Parser p2(".{0,}b");
-    auto ast2 = p2.parse(hasCapture);
-    DFA dfaB(ast2);
-    
-    // Хотим: Начинаются на 'a', НО НЕ заканчиваются на 'b'
-    // Это A intersect (!B)
-    dfaB.invert();
-    DFA diff = dfaA.intersectWith(dfaB);
-    diff.minimize();
-    
-    EXPECT_TRUE(checkMatch(diff, "a"));
-    EXPECT_TRUE(checkMatch(diff, "ac"));
-    EXPECT_TRUE(checkMatch(diff, "a...x"));
-    
-    EXPECT_FALSE(checkMatch(diff, "ab")); // начинается на a, но заканчивается на b! (исключено)
-    EXPECT_FALSE(checkMatch(diff, "axxxb"));
-    EXPECT_FALSE(checkMatch(diff, "b")); // не начинается на a
-}
 
 #include <regex>
 #include <random>

@@ -108,7 +108,17 @@ TEST(SearchTest, CaptureMultipleGroups) {
     EXPECT_EQ(g2.second, 6); // "bbb"
 }
 
-// ================== Операции через Regex фасад ==================
+TEST(SearchTest, CaptureGreedy) {
+    Regex re("(a+)(<g>a+)");
+    Match m;
+    EXPECT_TRUE(re.search("aaaaaaa", m));
+    EXPECT_TRUE(m.isMatch);
+    
+    auto g = m["g"];
+    EXPECT_EQ(g.first, 6);
+    EXPECT_EQ(g.second, 7); 
+}
+
 
 TEST(SearchTest, RegexInvert) {
     Regex inv = Regex::invert("abc");
@@ -128,8 +138,6 @@ TEST(SearchTest, RegexIntersect) {
     EXPECT_FALSE(inter.fullMatch("b"));
     EXPECT_FALSE(inter.fullMatch(""));
 }
-
-// ================== Фаззинг search vs fullMatch ==================
 
 #include <random>
 #include <regex>

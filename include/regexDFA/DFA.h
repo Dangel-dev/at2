@@ -33,9 +33,15 @@ public:
     // Операции над графами (Этап 5)
     void invert();
     DFA intersectWith(const DFA& other) const;
+    bool isEquivalent(const DFA& other) const;
 
     // Дамп ДКА в формат Graphviz DOT
     std::string dumpDot() const;
+
+    // Доступ к внутренним структурам для метода K-пути
+    size_t getStateCount() const { return _transitions.size(); }
+    const std::vector<std::map<char, int>>& getTransitions() const { return _transitions; }
+    const std::vector<bool>& getAcceptingStates() const { return _accepting; }
 
 private:
     int _startState = -1;

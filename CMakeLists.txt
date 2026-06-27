@@ -12,6 +12,7 @@ add_library(regexDFA
     src/Graphviz.cpp
     src/DFA.cpp
     src/NFA.cpp
+    src/KPath.cpp
 )
 target_include_directories(regexDFA PUBLIC include)
 
@@ -35,6 +36,7 @@ add_executable(regexDFA_tests
     tests/test_operations.cpp
     tests/test_nfa.cpp
     tests/test_search.cpp
+    tests/test_kpath.cpp
 )
 target_link_libraries(regexDFA_tests PRIVATE regexDFA gtest_main)
 

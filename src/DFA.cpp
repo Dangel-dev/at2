@@ -436,4 +436,43 @@ std::string DFA::dumpDot() const {
     return dot;
 }
 
+bool DFA::isEquivalent(const DFA& other) const {
+    DFA d1 = *this;
+    DFA d2 = other;
+    d1.minimize();
+    d2.minimize();
+
+    if (d1._startState == -1 && d2._startState == -1) return true;
+    if (d1._startState == -1 || d2._startState == -1) return false;
+
+    std::queue<std::pair<int, int>> q;
+    std::set<std::pair<int, int>> visited;
+
+    q.push({d1._startState, d2._startState});
+    visited.insert({d1._startState, d2._startState});
+
+    while (!q.empty()) {
+        auto [u, v] = q.front();
+        q.pop();
+
+        if (d1.isAccepting(u) != d2.isAccepting(v)) return false;
+
+        for (int c = 32; c <= 126; ++c) {
+            char ch = static_cast<char>(c);
+            int next1 = d1.nextState(u, ch);
+            int next2 = d2.nextState(v, ch);
+
+            if (next1 == -1 && next2 == -1) continue;
+            if (next1 == -1 || next2 == -1) return false;
+
+            std::pair<int, int> nextPair = {next1, next2};
+            if (visited.find(nextPair) == visited.end()) {
+                visited.insert(nextPair);
+                q.push(nextPair);
+            }
+        }
+    }
+    return true;
+}
+
 } // namespace regexDFA

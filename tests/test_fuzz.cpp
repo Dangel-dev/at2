@@ -7,7 +7,6 @@
 
 using namespace regexDFA;
 
-// Функция для прогона строки через ДКА
 bool dfaMatchFull(const DFA& dfa, const std::string& text) {
     int state = dfa.getStartState();
     for (char c: text) {

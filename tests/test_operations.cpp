@@ -5,7 +5,6 @@
 
 using namespace regexDFA;
 
-// Хелпер для полной проверки строки
 bool checkMatch(const DFA& dfa, const std::string& text) {
     int state = dfa.getStartState();
     for (char c: text) {

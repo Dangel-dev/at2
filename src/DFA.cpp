@@ -343,7 +343,7 @@ namespace regexDFA {
     DFA DFA::intersectWith(const DFA& other) const {
         DFA result;
         if (this->_startState == -1 || other._startState == -1) {
-            return result; // пересечение с пустым языком = пустой язык
+            return result;
         }
 
         std::map<std::pair<int, int>, int> pairToId;
@@ -418,7 +418,7 @@ namespace regexDFA {
             for (auto& edge: edges) {
                 std::string label = edge.second;
                 if (label.length() > 30) {
-                    label += "..."; // Оптимизация
+                    label += "...";
                 }
 
                 size_t pos = 0;

@@ -24,7 +24,7 @@ namespace regexDFA {
         // Проверка, является ли состояние допускающим
         bool isAccepting(int state) const;
 
-        // Минимизация ДКА
+        // алгоритм Хопкрофта
         void minimize();
 
         // Удаление "мертвых" состояний
@@ -53,7 +53,7 @@ namespace regexDFA {
         // Принимающие состояния
         std::vector<bool> _accepting;
 
-        // Массив множеств позиций (not used)
+        // Массив множеств позиций
         std::vector<std::set<int> > _states;
     };
 }

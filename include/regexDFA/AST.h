@@ -28,7 +28,7 @@ namespace regexDFA {
 
         virtual std::set<int> lastpos() const = 0;
 
-        // Глубокое копирование
+        // Рекурсивное копирование внутрь дерева
         virtual std::shared_ptr<ASTNode> clone() const = 0;
 
         // Graphviz

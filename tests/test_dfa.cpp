@@ -12,11 +12,9 @@ TEST(DFATest, BasicConstruction) {
     
     DFA dfa(ast);
     
-    // Проверка стартового состояния
     int start = dfa.getStartState();
     EXPECT_GE(start, 0);
     
-    // Проверка переходов (a|b)+a
     int q1 = dfa.nextState(start, 'a');
     int q2 = dfa.nextState(start, 'b');
     
@@ -33,7 +31,6 @@ TEST(DFATest, BasicConstruction) {
     int q3 = dfa.nextState(q1, 'a');
     EXPECT_TRUE(dfa.isAccepting(q3));
     
-    // Дамп DFA в файл
     std::string dot = dfa.dumpDot();
     Graphviz::exportToFile("dfa_a_or_b_plus_a.dot", dot);
 }

@@ -35,7 +35,6 @@ namespace regexDFA {
             throw ParseError("Failed to parse pattern");
         }
 
-        // ConcatNode с EndNode
         root = std::make_shared<ConcatNode>(root, std::make_shared<EndNode>());
 
         return root;

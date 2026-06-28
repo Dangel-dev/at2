@@ -1,8 +1,8 @@
-#include <gtest/gtest.h>
-#include "regexDFA/Parser.h"
-#include "regexDFA/Graphviz.h"
 #include <algorithm>
 #include <cctype>
+#include <gtest/gtest.h>
+#include "regexDFA/Graphviz.h"
+#include "regexDFA/Parser.h"
 
 using namespace regexDFA;
 
@@ -19,7 +19,7 @@ void testAndDump(const std::string& pattern, bool expectCapture = false) {
     auto ast = p.parse(hasCapture);
     EXPECT_EQ(hasCapture, expectCapture);
     ASSERT_NE(ast, nullptr);
-    
+
     std::string filename = "ast_" + sanitizeFileName(pattern) + ".dot";
     Graphviz::exportAST(filename, ast);
 }

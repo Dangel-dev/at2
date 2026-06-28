@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
-#include "regexDFA/Parser.h"
 #include "regexDFA/DFA.h"
 #include "regexDFA/Graphviz.h"
+#include "regexDFA/Parser.h"
 
 using namespace regexDFA;
 

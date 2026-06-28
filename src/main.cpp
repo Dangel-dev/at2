@@ -1,12 +1,12 @@
 #include <algorithm>
 #include <iostream>
-#include <string>
 #include <sstream>
-#include "regexDFA/Regex.h"
-#include "regexDFA/Parser.h"
+#include <string>
 #include "regexDFA/DFA.h"
-#include "regexDFA/NFA.h"
 #include "regexDFA/Graphviz.h"
+#include "regexDFA/NFA.h"
+#include "regexDFA/Parser.h"
+#include "regexDFA/Regex.h"
 
 using namespace regexDFA;
 
@@ -36,14 +36,14 @@ static void cmdSearch(const std::string& pattern, const std::string& text) {
             std::cout << "  startPos: " << m.startPos << "\n";
             std::cout << "  length  : " << m.length << "\n";
             std::cout << "  substr  : \""
-                      << text.substr(m.startPos, m.length) << "\"\n";
+                    << text.substr(m.startPos, m.length) << "\"\n";
             if (!m.groups.empty()) {
                 std::cout << "  Groups:\n";
-                for (auto& [name, range] : m.groups) {
+                for (auto& [name, range]: m.groups) {
                     std::string captured = text.substr(range.first, range.second - range.first);
                     std::cout << "    <" << name << "> ["
-                              << range.first << "," << range.second << ")"
-                              << " = \"" << captured << "\"\n";
+                            << range.first << "," << range.second << ")"
+                            << " = \"" << captured << "\"\n";
                 }
             }
         }
@@ -53,7 +53,6 @@ static void cmdSearch(const std::string& pattern, const std::string& text) {
 }
 
 // vis <pattern> [basename]
-// Generates DFA and NFA .dot + .png
 static void cmdVis(const std::string& pattern, const std::string& basename) {
     try {
         bool hasCapture = false;
@@ -91,7 +90,7 @@ static void cmdVis(const std::string& pattern, const std::string& basename) {
     }
 }
 
-// invert <pattern>  — показываем, что инвертированный автомат принимает
+// invert <pattern>
 static void cmdInvert(const std::string& pattern, const std::string& testText) {
     try {
         std::string invText = testText;
@@ -118,8 +117,8 @@ static void cmdInvert(const std::string& pattern, const std::string& testText) {
 // intersect <pattern1> <pattern2> <testText>
 static void cmdIntersect(const std::string& p1, const std::string& p2, const std::string& testText) {
     try {
-        Regex or1 (p1);
-        Regex or2 (p2);
+        Regex or1(p1);
+        Regex or2(p2);
         Regex inter = Regex::intersect(p1, p2);
         std::cout << "\tPattern 1: " << p1 << "\n";
         std::cout << "\tPattern 2: " << p2 << "\n";
@@ -147,7 +146,6 @@ static void printHelp() {
     quit / exit)" << std::endl;
 }
 
-
 int main(int argc, char** argv) {
     std::cout << "Type 'help' for commands.\n\n";
 
@@ -173,7 +171,6 @@ int main(int argc, char** argv) {
     while (true) {
         if (!std::getline(std::cin, line)) break;
 
-        // Tokenize
         std::istringstream iss(line);
         std::vector<std::string> tokens;
         std::string tok;
